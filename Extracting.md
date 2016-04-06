@@ -137,7 +137,7 @@ Ok, here is the thing. The Althingi data is XML, right, and once we have fetched
 
 What we have to do here is define a `ExtractionInterface` that accepts `\DOMElement` and then implement it for all the different `\DOMElement` we think we need.
 
-This is also pretty good for UnitTesting. We can test only the classes implemented from `ExtractionInterface`. We can throw all kinds of data at it and see how it reacts. 
+This is also pretty good for **UnitTesting**. We can test only the classes implemented from `ExtractionInterface`. We can throw all kinds of data at it and see how it reacts. 
 
 * What if it is not a valid `\DOMElement`? 
 * What if some tags is missing? 
@@ -260,7 +260,7 @@ Well this is not the whole story. Let's look at what _http://www.althingi.is/alt
 
 The data that we were expecting is inside of one of these  <þing /> tags but the URL returns a collection of them.
 
-For this we can use xPaths. XPaths are an old way of querying XML objects. The string/path `//löggjafarþing/þing` will give us a `\DOMNodeList` object of all <þing/> elements. It extends `Iterable` so we can use our old friend `foreach` or any of the `array_*` functions on it
+For this we can use xPaths. `DOMXPaths` are an old way of querying XML objects. The string/path `//löggjafarþing/þing` will give us a `\DOMNodeList` object of all <þing/> elements. It extends `Iterable` so we can use our old friend `foreach` or any of the `array_*` functions on it
 
 ```php
 $collection = [];
@@ -324,5 +324,4 @@ Pass the `extractFromUrl` function a URL, a xPath and and extraction object. Kee
 * [The DOMDocument class](http://php.net/manual/en/class.domdocument.php)
 * [The DOMXPath class](http://php.net/manual/en/class.domxpath.php)
 * [XPaths](https://en.wikipedia.org/wiki/XPath)
-* [ExtractionInterface](https://github.com/zendframework/zend-hydrator/blob/master/src/ExtractionInterface.php)
 * [PHP array functions](http://php.net/manual/en/ref.array.php)
