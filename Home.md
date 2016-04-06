@@ -13,7 +13,7 @@ function getName(User $user)
 }
 ```
 
-Now in another part of the system we need the name and the `address`... no worries, we just write another function
+Now in another part of the system we need the `name` and the `address`... no worries, we just write another function
 
 ```php
 function getNameAndAddress(User $user)
@@ -65,9 +65,9 @@ Now we need User info with `age`. No problem, we just add a new `case` to our `s
 
 That is kinda what we are doing, we are modifying.
 
-We kinda have to have each `case` statement in the `switch` as it's own entity and then we have to be able to inject that into our `getUserInfo` function.
+We have to have each `case` statement in the `switch` as it's own entity and then we have to be able to inject that into our `getUserInfo` function.
 
-*Entity* is obviously a class, so we need one class like that for every `case` statement. Since we are injecting that class at runtime into the `getUserInfo`, all of these classes have to share the same interface so the `getUserInfo` doesn't care which class it is, just as long as it has a given method... Rrrright, so entity is not a *class* but an *interface*.
+*Entity* is obviously a class, so we need one class like that for every `case` statement. Since we are injecting that class at runtime into the `getUserInfo`, all of these classes have to share the same interface so the `getUserInfo` doesn't care which class it is, just as long as it has a right methods... Rrrright, so entity is not a *class* but an *interface*.
 
 (Smart readers might recognize this as Polymorphism)
 
@@ -115,6 +115,7 @@ class UserNameAndAddressExtractor implement UserExtractorInterface
     }
 }
 ```
+...and so on...
 
 And for our function, it becomes:
 
@@ -126,25 +127,30 @@ function getUserInfo(User $user, UserExtractorInterface $extractor)
 ```
 
 #### Recap
-The problem with `switch` statements is that often we would like to add to them later. This breaks the _Open/closed principle_ so it is often better to define a common interface and inject it, instead of having a `switch`. This allows for adding new logic later. Having a common interface to the injected functionality is usually called Polymorphism.
+The problem with `switch` statements is that often we would like to add to them later. This breaks the _Open/closed principle_ so it is often better to define a common interface and inject it, instead of having a `switch`. This allows for adding new logic later. Having a common interface to the injected functionality is usually called Polymorphism. This pattern is sometimes called _Strategy pattern_ 
 
 * [Polymorphism](https://en.wikipedia.org/wiki/Polymorphism_(computer_science))
 * [Open/closed principle](https://en.wikipedia.org/wiki/Open/closed_principle)
+* [Strategy pattern](https://en.wikipedia.org/wiki/Strategy_pattern)
 
 ### The Althingi Data Extractor
 
-Ok, here is the thing. The Althingi data is XML right, and once we have fetched them from their API and run them through the `\DOMDocument` class, we are left with `\DOMElement` objects that we have to extract the info from.
+Ok, here is the thing. The Althingi data is XML, right, and once we have fetched them from their API and run them through the `\DOMDocument` class, we are left with `\DOMElement` objects that we have to extract info from.
 
-ZF2 has the extractor interface already defined `Zend\Hydrator\ExtractionInterface`
+What we have to do here is define a `ExtractionInterface` that accepts `\DOMElement` and then implement it for all the different `\DOMElement` we think we need.
 
-So all we have to do is to implement the `ExtractionInterface` for different kinds of data coming from the Althingi API, extract it and we are done...
+This is also pretty good for UnitTesting. We can test only the classes implemented from `ExtractionInterface`. We can throw all kinds of data at it and see how it reacts. 
 
-This is also pretty good for Unit-Testing. We can test only the classes extended from `ExtractionInterface`. We can throw all kinds of data at it and see how it reacts. What id it is not a valid `\DOMElement`? What if some tags is missing? What id the `nodeValue` is not in the format that we want? All of this can be tested in isolation.
+* What if it is not a valid `\DOMElement`? 
+* What if some tags is missing? 
+* What id the `nodeValue` is not in the format that we want? 
+
+All of this can be tested in isolation.
 
 ```php
-class Assembly implements \Zend\Hydrator\ExtractionInterface
+class Assembly implements \AlthingiAggregator\Extractor\ExtractionInterface
 {
-    public function extract($object)
+    public function extract(DOMElement $object)
     {
         return [
             'id' => $object->getAttribute('númer'),
@@ -178,9 +184,15 @@ function extractFromUrl($url, ExtractionInterface $extract)
 ..and then use it like this:
 
 ```php
-$assemblyData = extractFromUrl('http://www.althingi.is/altext/xml/loggjafarthing', new Assembly());
+$assemblyData = extractFromUrl(
+    'http://www.althingi.is/altext/xml/loggjafarthing',
+    new Assembly()
+);
 
-$congressmanData = extractFromUrl('http://www.althingi.is/altext/xml/thingmenn/', new Congressman());
+$congressmanData = extractFromUrl(
+    'http://www.althingi.is/altext/xml/thingmenn/',
+    new Congressman()
+);
 ```
 
 Well this is not the whole story. Let's look at what _http://www.althingi.is/altext/xml/loggjafarthing/_ returns:
@@ -250,7 +262,7 @@ Well this is not the whole story. Let's look at what _http://www.althingi.is/alt
 
 The data that we were expecting is inside of one of these  <þing /> tags but the URL returns a collection of them.
 
-For this we can use xPaths. XPaths are an old way of querying XML objects. The string/path `//löggjafarþing/þing` will give us a `\DOMNodeList` object of all <þing/> elements. It extends `Iterable` so we can use our old friend `foreach` on it
+For this we can use xPaths. XPaths are an old way of querying XML objects. The string/path `//löggjafarþing/þing` will give us a `\DOMNodeList` object of all <þing/> elements. It extends `Iterable` so we can use our old friend `foreach` or any of the `array_*` functions on it
 
 ```php
 $collection = [];
@@ -260,9 +272,9 @@ $dom->loadXML(file_get_content($url));
 $xPathObject = new \DOMXPath($dom);
 $elements = $xPathObject->query('//löggjafarþing/þing`');
 
-foreach($elements as $element) {
-    $collection[] = (new Assembly())->extract($element);
-}
+$collection = array_map(function ($element) {
+    return (new Assembly())->extract($element);
+}, $elements);
 
 print_r($collection);
 ```
@@ -279,25 +291,31 @@ function extractFromUrl($url, $xPath, ExtractionInterface $extract)
     $xPathObject = new \DOMXPath($dom);
     $elements = $xPathObject->query($xPath);
 
-    foreach($elements as $element) {
-        $collection[] = $extract->extract($element);
-    }
-
-    return $collection;
+    return array_map(function ($element) {
+        return (new Assembly())->extract($element);
+    }, $elements);
 }
 ```
 
 ..and then we use it like this:
 ```php
-$assembliesData = extractFromUrl('http://www.althingi.is/altext/xml/loggjafarthing', '//löggjafarþing/þing', new Assembly());
+$assembliesData = extractFromUrl(
+    'http://www.althingi.is/altext/xml/loggjafarthing',
+    '//löggjafarþing/þing',
+    new Assembly()
+);
 
-$congressmenData = extractFromUrl('http://www.althingi.is/altext/xml/thingmenn/', '//þingmannalisti/þingmaður', new Congressman());
+$congressmenData = extractFromUrl(
+    'http://www.althingi.is/altext/xml/thingmenn/',
+    '//þingmannalisti/þingmaður',
+    new Congressman()
+);
 ```
 
 #### Recap
-Extract data from `\DOMElement` in its won class so it can be tested in isolation.
+Extract data from `\DOMElement` in its own class so it can be tested in isolation.
 
-Have that extraction object implement a common interface to it can be injected into a function which is agnostic to the fact what it is extracting. Namely the `ExtractionInterface`.
+Have that extraction object implement a common interface so it can be injected into a function which is agnostic to the fact what it is extracting. Namely the `ExtractionInterface`.
 
 Keep the logic that fetches the data in it's own function, which gets passed the extraction object. Making for a polymorphic approach to extracting data from the XML API. Namely the `extractFromUrl` function.
 
@@ -309,3 +327,4 @@ Pass the `extractFromUrl` function a URL, a xPath and and extraction object. Kee
 * [The DOMXPath class](http://php.net/manual/en/class.domxpath.php)
 * [XPaths](https://en.wikipedia.org/wiki/XPath)
 * [ExtractionInterface](https://github.com/zendframework/zend-hydrator/blob/master/src/ExtractionInterface.php)
+* [PHP array functions](http://php.net/manual/en/ref.array.php)
