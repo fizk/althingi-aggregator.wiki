@@ -1,5 +1,3 @@
-## Extraction
-
 Lets say you have an object and you want to extract informations from it... convert it into another data-structure.
 
 We for example have a `User` object and we just want to extract the `name` from it. It would be pretty simple... we just create a function
