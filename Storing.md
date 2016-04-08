@@ -55,12 +55,10 @@ $consumer = new FileSystemConsumer();
 $extractor = new Assembly();
 $locator = 'loggjafathing';
 $xPath = '//löggjafarþing/þing';
-
 $url = 'http://www.althingi.is/altext/xml/loggjafarthing/';
 
 $dom = \DOMDocument():
 $dom->loadXML(file_get_content($url));
-
 $xPathObject = new \DOMXPath($dom);
 $elements = $xPathObject->query($xPath);
 
