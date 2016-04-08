@@ -21,7 +21,8 @@ What we now have to figure out is, under what kinda of `storageKey` we want to s
 The _Universal Resource Locator_ is a pretty good format to use. Apart from the part that deals with the protocol  being used (http://, file://.. and port) and the filters being applied to the resource (?filter=value), the format is just: _a string, followed by slash and a string (...and a slash and a string, and...) or nothing_
 
 ```
-<rsc> := <string> | / <string> | [nothing]
+<locator> := <string> <part>
+<part> := / <string> <part> | [stop]
 <string> ::= [a-z0-9]
 ```
 
