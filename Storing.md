@@ -30,6 +30,20 @@ class FileSystemConsumer implements ConsumerInterface
 {
     public function save(DOMElement $element, $storageKey, ExtractionInterface $extract)
     {
+    	$extension = '.json';
+    	$data = $extract->extract($element);
+
+    	if ($extract instanceof IdentityInterface) {
+    		file_put_content(
+    			sprintf('./%s/%s%s', $storageKey, $extract->getIdentity(), $extension),
+    			$data
+    		);
+    	} else {
+    		file_put_content(
+    			sprintf('./%s/%s', $storageKey, $extension),
+    			$data
+    		);
+    	}
     }
 }
 ```
