@@ -1,0 +1,35 @@
+We now have our data and the key we want to store it under.
+
+Next up is actually persisting the data. As stated before, we can store this data in any number of formats. We might want to save it do disk in variety of formats. We might want to hook some CMS system into this like Drupal, Wordpress... We might want to store it in a RDBS or a KeyValue store like MongoDB. All of these will accept data and a `storageKey` in some way.
+
+It is pretty obvious that we need to hide the actual implementation from the logic that we currently have by defining a common interface and inject the actual code at runtime. 
+
+We could either pass the `array` (the data) and the _Resource Locator_, but if we do that, we don't have access to the `IdentityInterface::getIdentity()` method. Best to pass in the `ExtractionInterface`, the _Resource Locator_ and the `\DOMElement`
+
+I think out interface is pretty simple.
+
+```php
+interface ConsumerInterface
+{
+    /**
+     * Save $extract to storage/consumer.
+     *
+     * @param DOMElement $element
+     * @param string $storageKey
+     * @param ExtractionInterface $extract
+     * @return mixed
+     */
+    public function save(DOMElement $element, $storageKey, ExtractionInterface $extract);
+}
+```
+
+...and if we implement this to store the data as JSON file on disk we might have something like this.
+
+```php
+class FileSystemConsumer implements ConsumerInterface
+{
+    public function save(DOMElement $element, $storageKey, ExtractionInterface $extract)
+    {
+    }
+}
+```
