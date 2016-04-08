@@ -66,3 +66,10 @@ foreach($elements as $element) {
 	$consumer->save($element, $locator, $extractor);
 }
 ```
+
+This repo contains a Storage implementation that uses an external API server to save. What is does is this:
+
+1. If `ExtractionInterface` implements `IdentityInterface` then it does an HTTP **PUSH**
+    1. If it gets a 400 error back it tries to do the same request with a HTTP **PATCH**
+1. If it does not implement `IdentityInterface` it will issue a HTTP **POST**
+    1. If it gets a 400 error back it tries to do the same request with a HTTP **PATCH**
