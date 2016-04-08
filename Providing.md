@@ -117,3 +117,38 @@ class ServerProvider implements ProviderInterface, ClientAwareInterface
 ```
 
 The `public function setClient(Client $client)` is coming from `ClientAwareInterface`. As an added bonus, this class, if `$options['save'] = true` it will also store the raw data onto the hard-drive.
+
+And this is how we use it
+```php
+$client = new Zend\Http\Client();
+$provider = (new ServerProvider())->setClient();
+$consumer = new FileSystemConsumer();
+$extractor = new Assembly();
+$locator = 'loggjafathing';
+$xPath = '//löggjafarþing/þing';
+$url = 'http://www.althingi.is/altext/xml/loggjafarthing/';
+
+$dom = $provider->get($url);
+$xPathObject = new \DOMXPath($dom);
+$elements = $xPathObject->query($xPath);
+
+foreach($elements as $element) {
+    $consumer->save($element, $locator, $extractor);
+}
+```
+
+and the same thing is just fewer lines of code:
+```php
+$consumer = new FileSystemConsumer();
+$extractor = new Assembly();
+$provider = (new ServerProvider())
+	->setClient(new Zend\Http\Client());
+	
+$dom = $provider->get('http://www.althingi.is/altext/xml/loggjafarthing/');
+$xPathObject = new \DOMXPath($dom);
+$elements = $xPathObject->query('//löggjafarþing/þing';
+
+foreach($elements as $element) {
+    $consumer->save($element, 'loggjafathing', $extractor);
+}
+```
