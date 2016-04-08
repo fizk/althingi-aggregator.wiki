@@ -36,14 +36,15 @@ class FileSystemConsumer implements ConsumerInterface
     	if ($extract instanceof IdentityInterface) {
     		file_put_content(
     			sprintf('./%s/%s%s', $storageKey, $extract->getIdentity(), $extension),
-    			$data
+    			json_encode($data)
     		);
     	} else {
     		file_put_content(
     			sprintf('./%s/%s', $storageKey, $extension),
-    			$data
+    			json_encode($data)
     		);
     	}
     }
 }
 ```
+We have to make sure that these directories do exist and that you have write access to them, but I'm omitting that for the sake of clarity.
