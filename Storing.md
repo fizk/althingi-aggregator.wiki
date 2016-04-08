@@ -48,3 +48,23 @@ class FileSystemConsumer implements ConsumerInterface
 }
 ```
 We have to make sure that these directories do exist and that you have write access to them, but I'm omitting that for the sake of clarity.
+
+This will go off, fetch all assemblies and save them to disk as JSON files
+```php
+$consumer = new FileSystemConsumer();
+$extractor = new Assembly();
+$locator = 'loggjafathing';
+$xPath = '//löggjafarþing/þing';
+
+$url = 'http://www.althingi.is/altext/xml/loggjafarthing/';
+
+$dom = \DOMDocument():
+$dom->loadXML(file_get_content($url));
+
+$xPathObject = new \DOMXPath($dom);
+$elements = $xPathObject->query($xPath);
+
+foreach($elements as $element) {
+	$consumer->save($element, $locator, $extractor);
+}
+```
